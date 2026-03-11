@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Özel Saat">
+<meta name="theme-color" content="#0a0a0f">
+<title>Özel Saat</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bg:#0a0a0f; --panel:#0f0f1a; --border:#1a1a2e;
+    --cyan:#00f5ff; --cyan-dim:#00b4c4; --orange:#ff6b35;
+    --white:#e8f4f8; --gray:#4a5568;
+  }
+  html,body {
+    height:100%; width:100%;
+    background:var(--bg); color:var(--white);
+    font-family:'Share Tech Mono',monospace;
+    overflow:hidden; display:flex;
+    align-items:center; justify-content:center;
+  }
+  .container {
+    width:min(380px,95vw);
+    padding:clamp(18px,5vw,28px);
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:20px;
+    box-shadow:0 0 60px rgba(0,245,255,0.08),inset 0 1px 0 rgba(255,255,255,0.05);
+    position:relative;
+  }
+  .container::before {
+    content:''; position:absolute;
+    top:-1px; left:20px; right:20px; height:1px;
+    background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  }
+  .label { font-size:9px; letter-spacing:3px; color:var(--gray); text-transform:uppercase; margin-bottom:6px; }
+  .section { margin-bottom:22px; }
+  .clock-display {
+    font-family:'Orbitron',monospace; font-weight:900;
+    font-size:clamp(42px,13vw,58px); letter-spacing:4px;
+    color:var(--cyan);
+    text-shadow:0 0 30px rgba(0,245,255,0.6),0 0 60px rgba(0,245,255,0.2);
+    line-height:1; animation:flicker 8s infinite;
+  }
+  .clock-seconds {
+    font-family:'Orbitron',monospace; font-weight:400;
+    font-size:clamp(18px,5vw,24px); letter-spacing:2px;
+    color:var(--cyan-dim); text-shadow:0 0 15px rgba(0,245,255,0.4);
+  }
+  .clock-main-row { display:flex; align-items:baseline; gap:8px; }
+  .date-display { font-size:12px; color:var(--orange); letter-spacing:2px; margin-top:8px; text-shadow:0 0 10px rgba(255,107,53,0.4); }
+  .divider { height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent); margin:16px 0; }
+  .normal-clock {
+    font-family:'Orbitron',monospace;
+    font-size:clamp(22px,7vw,30px); font-weight:700;
+    letter-spacing:3px; color:rgba(232,244,248,0.45);
+  }
+  .progress-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .progress-lbl { font-size:9px; letter-spacing:2px; color:var(--gray); }
+  .progress-val { font-size:10px; color:var(--cyan-dim); }
+  .bar-bg { height:3px; background:var(--border); border-radius:2px; overflow:hidden; margin-bottom:10px; }
+  .bar-fill {
+    height:100%; border-radius:2px;
+    background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));
+    box-shadow:0 0 8px rgba(0,245,255,0.5);
+    transition:width 0.4s linear;
+  }
+  .bar-fill.orange { background:linear-gradient(90deg,#cc4400,var(--orange)); box-shadow:0 0 8px rgba(255,107,53,0.5); }
+  .sync-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    background:rgba(0,245,255,0.06); border:1px solid rgba(0,245,255,0.15);
+    border-radius:20px; padding:5px 12px;
+    font-size:10px; letter-spacing:1px; color:var(--cyan-dim); margin-top:4px;
+  }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--cyan); box-shadow:0 0 6px var(--cyan); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes flicker { 0%,95%,100%{opacity:1} 96%{opacity:.85} 97%{opacity:1} 98%{opacity:.9} }
+  .corner { position:absolute; width:10px; height:10px; border-color:var(--cyan); border-style:solid; opacity:0.3; }
+  .corner.tl { top:8px; left:8px; border-width:1px 0 0 1px; }
+  .corner.tr { top:8px; right:8px; border-width:1px 1px 0 0; }
+  .corner.bl { bottom:8px; left:8px; border-width:0 0 1px 1px; }
+  .corner.br { bottom:8px; right:8px; border-width:0 1px 1px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+
+  <div class="section">
+    <div class="label">⬡ Özel Saat</div>
+    <div class="clock-main-row">
+      <div class="clock-display" id="customTime">00:00</div>
+      <div class="clock-seconds" id="customSec">:00</div>
+    </div>
+    <div class="date-display" id="customDate">—</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section" style="margin-bottom:16px;">
+    <div class="progress-row"><div class="progress-lbl">GÜN İLERLEMESİ</div><div class="progress-val" id="dayPct">0%</div></div>
+    <div class="bar-bg"><div class="bar-fill orange" id="dayBar" style="width:0%"></div></div>
+    <div class="progress-row"><div class="progress-lbl">SAAT İLERLEMESİ</div><div class="progress-val" id="hourPct">0%</div></div>
+    <div class="bar-bg"><div class="bar-fill" id="hourBar" style="width:0%"></div></div>
+    <div class="progress-row"><div class="progress-lbl">DAKİKA İLERLEMESİ</div><div class="progress-val" id="minPct">0%</div></div>
+    <div class="bar-bg"><div class="bar-fill" id="minBar" style="width:0%"></div></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section" style="margin-bottom:12px;">
+    <div class="label">Normal Saat</div>
+    <div class="normal-clock" id="normalTime">00:00:00</div>
+  </div>
+
+  <div class="sync-badge"><div class="dot"></div>Her gece 00:00'da senkronize</div>
+</div>
+
+<script>
+// 1 özel dakika = 48 gerçek saniye
+// 1 özel saat = 60 × 48 = 2880 sn
+// 1 özel gün = 30 × 2880 = 86400 sn = 24 saat ✓
+const CUSTOM_MIN  = 48;
+const CUSTOM_HOUR = 60 * 48;
+const CUSTOM_DAY  = 30 * CUSTOM_HOUR;
+const DAYS_TR   = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const MONTHS_TR = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+function pad(n){return String(Math.floor(n)).padStart(2,'0');}
+function tick(){
+  const now  = new Date();
+  const real = now.getHours()*3600 + now.getMinutes()*60 + now.getSeconds() + now.getMilliseconds()/1000;
+  const totalMins  = real / CUSTOM_MIN;
+  const totalHours = totalMins / 60;
+  const cH = Math.floor(totalHours) % 30;
+  const cM = Math.floor(totalMins) % 60;
+  const cS = Math.floor((real % CUSTOM_MIN) / CUSTOM_MIN * 60);
+  const minPct  = (real % CUSTOM_MIN) / CUSTOM_MIN * 100;
+  const hourPct = (totalMins % 60) / 60 * 100;
+  const dayPct  = (real / CUSTOM_DAY) * 100;
+  document.getElementById('customTime').textContent = `${pad(cH)}:${pad(cM)}`;
+  document.getElementById('customSec').textContent  = `:${pad(cS)}`;
+  document.getElementById('customDate').textContent = `${DAYS_TR[now.getDay()]} · ${now.getDate()} ${MONTHS_TR[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('normalTime').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.getElementById('minPct').textContent  = minPct.toFixed(0)+'%';
+  document.getElementById('hourPct').textContent = hourPct.toFixed(0)+'%';
+  document.getElementById('dayPct').textContent  = dayPct.toFixed(1)+'%';
+  document.getElementById('minBar').style.width  = minPct+'%';
+  document.getElementById('hourBar').style.width = hourPct+'%';
+  document.getElementById('dayBar').style.width  = Math.min(dayPct,100)+'%';
+}
+tick();
+setInterval(tick,250);
+
+// Inline manifest
+const manifest = {
+  name:"Özel Saat", short_name:"Özel Saat",
+  display:"standalone", background_color:"#0a0a0f", theme_color:"#00f5ff",
+  start_url:".", icons:[{src:"https://via.placeholder.com/192x192/00f5ff/0a0a0f?text=S",sizes:"192x192",type:"image/png"}]
+};
+const blob = new Blob([JSON.stringify(manifest)],{type:'application/json'});
+const murl = URL.createObjectURL(blob);
+const link = document.createElement('link');
+link.rel='manifest'; link.href=murl;
+document.head.appendChild(link);
+</script>
+</body>
+</html>
